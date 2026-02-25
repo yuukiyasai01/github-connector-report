@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub コネクタ 機能テストレポート</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0d1117;
+      --bg-secondary: #161b22;
+      --bg-tertiary: #21262d;
+      --border: #30363d;
+      --text-primary: #e6edf3;
+      --text-secondary: #8b949e;
+      --text-muted: #6e7681;
+      --accent: #58a6ff;
+      --accent-green: #3fb950;
+      --accent-orange: #d29922;
+      --accent-red: #f85149;
+      --accent-purple: #bc8cff;
+      --accent-cyan: #39d353;
+      --card-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ─── Header ─── */
+    header {
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(8px);
+    }
+    .header-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      height: 60px;
+    }
+    .header-logo {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+    .header-logo svg { width: 28px; height: 28px; fill: var(--text-primary); }
+    .header-badge {
+      margin-left: auto;
+      background: var(--accent-green);
+      color: #000;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 20px;
+      letter-spacing: 0.05em;
+    }
+
+    /* ─── Hero ─── */
+    .hero {
+      background: linear-gradient(135deg, #0d1117 0%, #161b22 50%, #0d1117 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 5rem 2rem 4rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(88,166,255,0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(88,166,255,0.1);
+      border: 1px solid rgba(88,166,255,0.3);
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 14px;
+      border-radius: 20px;
+      margin-bottom: 1.5rem;
+      letter-spacing: 0.05em;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, #e6edf3 0%, #8b949e 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero p {
+      color: var(--text-secondary);
+      font-size: 1.1rem;
+      max-width: 600px;
+      margin: 0 auto 2rem;
+    }
+    .hero-meta {
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      flex-wrap: wrap;
+    }
+    .hero-meta-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+    .hero-meta-item span { color: var(--text-secondary); }
+
+    /* ─── Main Layout ─── */
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 3rem 2rem 5rem;
+    }
+
+    /* ─── Section ─── */
+    .section { margin-bottom: 4rem; }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-number {
+      background: var(--accent);
+      color: #000;
+      font-size: 0.75rem;
+      font-weight: 700;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .section-title {
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .section-body { color: var(--text-secondary); line-height: 1.8; }
+    .section-body p { margin-bottom: 1rem; }
+    .section-body strong { color: var(--text-primary); }
+
+    /* ─── Stats Grid ─── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin: 2rem 0;
+    }
+    .stat-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .stat-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.4rem;
+    }
+    .stat-value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .stat-sub {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 0.2rem;
+    }
+    .stat-card.green .stat-value { color: var(--accent-green); }
+    .stat-card.blue .stat-value { color: var(--accent); }
+    .stat-card.orange .stat-value { color: var(--accent-orange); }
+    .stat-card.purple .stat-value { color: var(--accent-purple); }
+
+    /* ─── Auth Card ─── */
+    .auth-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .auth-avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-purple));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .auth-info h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.2rem; }
+    .auth-info p { font-size: 0.85rem; color: var(--text-secondary); }
+    .auth-status {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(63,185,80,0.1);
+      border: 1px solid rgba(63,185,80,0.3);
+      color: var(--accent-green);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+    .auth-status::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ─── Rate Limit Bar ─── */
+    .rate-limit-section {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .rate-limit-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+    .rate-limit-title { font-size: 0.9rem; font-weight: 600; }
+    .rate-limit-value { font-size: 0.85rem; color: var(--text-secondary); }
+    .rate-bar-wrap { margin-bottom: 0.75rem; }
+    .rate-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 0.3rem;
+    }
+    .rate-bar-track {
+      background: var(--bg-tertiary);
+      border-radius: 4px;
+      height: 8px;
+      overflow: hidden;
+    }
+    .rate-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 1s ease;
+    }
+    .rate-bar-fill.core { background: linear-gradient(90deg, var(--accent), #79c0ff); width: 99.6%; }
+    .rate-bar-fill.graphql { background: linear-gradient(90deg, var(--accent-purple), #d2a8ff); width: 100%; }
+    .rate-bar-fill.search { background: linear-gradient(90deg, var(--accent-green), #56d364); width: 100%; }
+
+    /* ─── Data Table ─── */
+    .data-table-wrap {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+    .data-table-title {
+      padding: 0.9rem 1.25rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-tertiary);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    thead th {
+      text-align: left;
+      padding: 0.75rem 1.25rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-tertiary);
+    }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(88,166,255,0.04); }
+    tbody td { padding: 0.85rem 1.25rem; color: var(--text-secondary); vertical-align: top; }
+    tbody td:first-child { color: var(--text-primary); font-weight: 500; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .badge-green { background: rgba(63,185,80,0.15); color: var(--accent-green); border: 1px solid rgba(63,185,80,0.3); }
+    .badge-red { background: rgba(248,81,73,0.15); color: var(--accent-red); border: 1px solid rgba(248,81,73,0.3); }
+    .badge-blue { background: rgba(88,166,255,0.15); color: var(--accent); border: 1px solid rgba(88,166,255,0.3); }
+    .badge-orange { background: rgba(210,153,34,0.15); color: var(--accent-orange); border: 1px solid rgba(210,153,34,0.3); }
+
+    /* ─── Code Block ─── */
+    .code-block {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.6rem 1rem;
+      background: #1c2128;
+      border-bottom: 1px solid var(--border);
+    }
+    .code-lang {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .code-copy {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      background: none;
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .code-copy:hover { color: var(--accent); border-color: var(--accent); }
+    pre {
+      padding: 1.25rem;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      line-height: 1.7;
+      color: var(--text-primary);
+    }
+    .kw { color: #ff7b72; }
+    .str { color: #a5d6ff; }
+    .cm { color: #8b949e; font-style: italic; }
+    .fn { color: #d2a8ff; }
+    .op { color: #79c0ff; }
+    .num { color: #79c0ff; }
+    .key { color: #7ee787; }
+    .val { color: #a5d6ff; }
+
+    /* ─── Commit List ─── */
+    .commit-list { display: flex; flex-direction: column; gap: 0; }
+    .commit-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+    .commit-item:last-child { border-bottom: none; }
+    .commit-item:hover { background: rgba(88,166,255,0.04); }
+    .commit-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      margin-top: 7px;
+      flex-shrink: 0;
+    }
+    .commit-msg {
+      flex: 1;
+      font-size: 0.875rem;
+      color: var(--text-primary);
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .commit-meta {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .commit-sha {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--accent);
+      background: rgba(88,166,255,0.1);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+    .commit-date { font-size: 0.78rem; color: var(--text-muted); }
+
+    /* ─── Language Bar ─── */
+    .lang-section {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .lang-bar {
+      display: flex;
+      height: 10px;
+      border-radius: 6px;
+      overflow: hidden;
+      margin: 1rem 0;
+    }
+    .lang-seg { transition: flex 0.8s ease; }
+    .lang-ts { background: #3178c6; flex: 94.9; }
+    .lang-js { background: #f1e05a; flex: 5.1; }
+    .lang-css { background: #563d7c; flex: 0.04; }
+    .lang-legend {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .lang-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.82rem;
+    }
+    .lang-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .lang-name { color: var(--text-primary); font-weight: 500; }
+    .lang-pct { color: var(--text-muted); }
+
+    /* ─── Search Results ─── */
+    .search-results { display: flex; flex-direction: column; gap: 0; }
+    .search-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+    .search-item:last-child { border-bottom: none; }
+    .search-item:hover { background: rgba(88,166,255,0.04); }
+    .search-rank {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      width: 24px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .search-name {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--accent);
+      flex: 1;
+    }
+    .search-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      flex: 2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .search-stars {
+      font-size: 0.82rem;
+      color: var(--accent-orange);
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      flex-shrink: 0;
+    }
+
+    /* ─── GraphQL Demo ─── */
+    .graphql-demo {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    @media (max-width: 700px) { .graphql-demo { grid-template-columns: 1fr; } }
+    .graphql-panel {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .graphql-panel-title {
+      padding: 0.7rem 1rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* ─── Use Cases ─── */
+    .use-cases {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+    }
+    .use-case-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .use-case-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .use-case-icon {
+      font-size: 1.8rem;
+      margin-bottom: 0.75rem;
+    }
+    .use-case-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+    .use-case-desc {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* ─── Footer ─── */
+    footer {
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--border);
+      padding: 2rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    /* ─── Responsive ─── */
+    @media (max-width: 600px) {
+      .auth-card { flex-wrap: wrap; }
+      .auth-status { margin-left: 0; }
+      .commit-meta { flex-direction: column; gap: 0.25rem; align-items: flex-end; }
+      .search-desc { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="header-inner">
+    <a href="#" class="header-logo">
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+      </svg>
+      GitHub コネクタ テストレポート
+    </a>
+    <span class="header-badge">LIVE REPORT</span>
+  </div>
+</header>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-eyebrow">
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+    GitHub Integration
+  </div>
+  <h1>GitHub コネクタ<br>機能テストレポート</h1>
+  <p>Manus 環境における GitHub CLI の認証・リポジトリ操作・API 呼び出しなど、主要機能の実証テスト結果をまとめたインタラクティブレポートです。</p>
+  <div class="hero-meta">
+    <div class="hero-meta-item">📅 テスト日時: <span>2026年2月25日</span></div>
+    <div class="hero-meta-item">👤 アカウント: <span>yuukiyasai01</span></div>
+    <div class="hero-meta-item">🔧 gh バージョン: <span>2.81.0</span></div>
+  </div>
+</section>
+
+<main>
+
+  <!-- Section 1: Auth -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-number">1</div>
+      <h2 class="section-title">認証と接続状態</h2>
+    </div>
+    <div class="section-body">
+      <p>Manus 環境の GitHub コネクタは、<strong>GitHub App トークン</strong>を使用して認証されています。OAuth スコープは最小権限の原則に基づき、リポジトリ操作に必要な権限のみが付与されています。</p>
+    </div>
+
+    <div class="auth-card">
+      <div class="auth-avatar">Y</div>
+      <div class="auth-info">
+        <h3>yuukiyasai01</h3>
+        <p>github.com &nbsp;·&nbsp; GitHub App (GH_TOKEN) &nbsp;·&nbsp; HTTPS プロトコル</p>
+      </div>
+      <div class="auth-status">認証済み</div>
+    </div>
+
+    <div class="rate-limit-section">
+      <div class="rate-limit-header">
+        <span class="rate-limit-title">API レート制限</span>
+        <span class="rate-limit-value">リセット: 1時間ごと</span>
+      </div>
+      <div class="rate-bar-wrap">
+        <div class="rate-bar-label"><span>Core REST API</span><span>14,935 / 15,000 残</span></div>
+        <div class="rate-bar-track"><div class="rate-bar-fill core"></div></div>
+      </div>
+      <div class="rate-bar-wrap">
+        <div class="rate-bar-label"><span>GraphQL API</span><span>5,000 / 5,000 残</span></div>
+        <div class="rate-bar-track"><div class="rate-bar-fill graphql"></div></div>
+      </div>
+      <div class="rate-bar-wrap">
+        <div class="rate-bar-label"><span>Search API</span><span>30 / 30 残</span></div>
+        <div class="rate-bar-track"><div class="rate-bar-fill search"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 2: Repository -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-number">2</div>
+      <h2 class="section-title">リポジトリ情報の取得</h2>
+    </div>
+    <div class="section-body">
+      <p><code>gh repo list</code> および <code>gh api repos/...</code> を使用して、リポジトリの詳細メタデータを取得しました。対象リポジトリは <strong>earphone-connect-guide</strong>（Bluetooth イヤホン接続ガイドアプリ）です。</p>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card blue">
+        <div class="stat-label">リポジトリ数</div>
+        <div class="stat-value">1</div>
+        <div class="stat-sub">プライベート</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-label">コミット数</div>
+        <div class="stat-value">11</div>
+        <div class="stat-sub">mainブランチ</div>
+      </div>
+      <div class="stat-card orange">
+        <div class="stat-label">ファイル数</div>
+        <div class="stat-value">90+</div>
+        <div class="stat-sub">ソースファイル</div>
+      </div>
+      <div class="stat-card purple">
+        <div class="stat-label">コントリビューター</div>
+        <div class="stat-value">1</div>
+        <div class="stat-sub">manus-agent</div>
+      </div>
+    </div>
+
+    <div class="data-table-wrap">
+      <div class="data-table-title">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2.5A2.5 2.5 0 014.5 0h8.75a.75.75 0 01.75.75v12.5a.75.75 0 01-.75.75h-2.5a.75.75 0 110-1.5h1.75v-2h-8a1 1 0 00-.714 1.7.75.75 0 01-1.072 1.05A2.495 2.495 0 012 11.5v-9zm10.5-1V9h-8c-.356 0-.694.074-1 .208V2.5a1 1 0 011-1h8z"/></svg>
+        リポジトリ詳細情報
+      </div>
+      <table>
+        <thead><tr><th>項目</th><th>値</th></tr></thead>
+        <tbody>
+          <tr><td>リポジトリ名</td><td>earphone-connect-guide</td></tr>
+          <tr><td>説明</td><td>Bluetoothイヤホンのメーカーと機種を選択し、ペアリング方法を確認できるモバイルアプリ</td></tr>
+          <tr><td>主要言語</td><td><span class="badge badge-blue">TypeScript</span></td></tr>
+          <tr><td>可視性</td><td><span class="badge badge-orange">Private</span></td></tr>
+          <tr><td>デフォルトブランチ</td><td>main</td></tr>
+          <tr><td>作成日時</td><td>2026-02-25T18:01:39Z</td></tr>
+          <tr><td>最終更新</td><td>2026-02-25T18:01:48Z</td></tr>
+          <tr><td>スター数</td><td>0</td></tr>
+          <tr><td>フォーク数</td><td>0</td></tr>
+          <tr><td>Issues</td><td>有効（open: 0）</td></tr>
+          <tr><td>マージ戦略</td><td>Squash / Merge Commit / Rebase</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="lang-section">
+      <div class="data-table-title" style="padding:0;border:none;background:none;margin-bottom:0.5rem;">使用言語の内訳</div>
+      <div class="lang-bar">
+        <div class="lang-seg lang-ts"></div>
+        <div class="lang-seg lang-js"></div>
+        <div class="lang-seg lang-css"></div>
+      </div>
+      <div class="lang-legend">
+        <div class="lang-item"><div class="lang-dot" style="background:#3178c6"></div><span class="lang-name">TypeScript</span><span class="lang-pct">94.9%</span></div>
+        <div class="lang-item"><div class="lang-dot" style="background:#f1e05a"></div><span class="lang-name">JavaScript</span><span class="lang-pct">5.1%</span></div>
+        <div class="lang-item"><div class="lang-dot" style="background:#563d7c"></div><span class="lang-name">CSS</span><span class="lang-pct">&lt;0.1%</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 3: Commits -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-number">3</div>
+      <h2 class="section-title">コミット履歴</h2>
+    </div>
+    <div class="section-body">
+      <p><code>gh api repos/.../commits</code> を使用して、mainブランチの全コミット履歴を取得しました。全11件のコミットが確認でき、プロジェクトの開発過程を追跡できます。</p>
+    </div>
+
+    <div class="data-table-wrap">
+      <div class="data-table-title">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M10.5 7.75a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0zm1.43.75a4.002 4.002 0 01-7.86 0H.75a.75.75 0 110-1.5h3.32a4.001 4.001 0 017.86 0h3.32a.75.75 0 110 1.5h-3.32z"/></svg>
+        コミット一覧（最新11件）
+      </div>
+      <div class="commit-list">
+        <div class="commit-item">
+          <div class="commit-dot"></div>
+          <div class="commit-msg">ホーム画面のサブタイトルを変更（「お持ちのイヤホン…」→「ご希望のメーカーと機種…」）</div>
+          <div class="commit-meta"><span class="commit-sha">0dc35e7</span><span class="commit-date">2026-02-25</span></div>
+        </div>
+        <div class="commit-item">
+          <div class="commit-dot"></div>
+          <div class="commit-msg">iPad対応を実装。画面サイズ検出機能を追加し、縦横・デバイス別レイアウトを提供</div>
+          <div class="commit-meta"><span class="commit-sha">6af563d</span><span class="commit-date">2026-02-25</span></div>
+        </div>
+        <div class="commit-item">
+          <div class="commit-dot"></div>
+          <div class="commit-msg">縦向き・横向き両対応を実装。orientation設定を "default" に変更</div>
+          <div class="commit-meta"><span class="commit-sha">4d38ebf</span><span class="commit-date">2026-02-25</span></div>
+        </div>
+        <div class="commit-item">
+          <div class="commit-dot"></div>
+          <div class="commit-msg">メーカー名・機種名フォントサイズを text-xl → text-2xl に拡大</div>
+          <div class="commit-meta"><span class="commit-sha">6a5d569</span><span class="commit-date">2026-02-25</span></div>
+        </div>
+        <div class="commit-item">
+          <div class="commit-dot"></div>
+          <div class="commit-msg">メーカーボタン・モデルボタンのサイズをさらに拡大（パディング調整）</div>
+          <div class="commit-meta"><span class="commit-sha">9f6270e</span><span class="commit-date">2026-02-25</span></div>
+        </div>
+        <div class="commit-item">
+          <div class="commit-dot"></div>
+          <div class="commit-msg">メーカーボタンを2列グリッドレイアウトで配置。6メーカーが3行2列に整列</div>
+          <div class="commit-meta"><span class="commit-sha">1bc1727</span><span class="commit-date">2026-02-25</span></div>
+        </div>
+        <div class="commit-item">
+          <div class="commit-dot"></div>
+          <div class="commit-msg">接続手順画面の画像高さを 200px → 400px に拡大</div>
+          <div class="commit-meta"><span class="commit-sha">b65c4f0</span><span class="commit-date">2026-02-25</span></div>
+        </div>
+        <div class="commit-item">
+          <div class="commit-dot"></div>
+          <div class="commit-msg">WF-C710N の画像を統合画像（セットアップ + iPhone Bluetooth設定）に置き換え</div>
+          <div class="commit-meta"><span class="commit-sha">1baf6e8</span><span class="commit-date">2026-02-25</span></div>
+        </div>
+        <div class="commit-item">
+          <div class="commit-dot"></div>
+          <div class="commit-msg">WF-LS910N の画像 URL を S3 URL に統一し、表示バグを修正</div>
+          <div class="commit-meta"><span class="commit-sha">beba9a8</span><span class="commit-date">2026-02-25</span></div>
+        </div>
+        <div class="commit-item">
+          <div class="commit-dot"></div>
+          <div class="commit-msg">Bluetoothイヤホン接続ガイドアプリ完成版。全メーカー対応・S3画像URL使用</div>
+          <div class="commit-meta"><span class="commit-sha">70a12ae</span><span class="commit-date">2026-02-25</span></div>
+        </div>
+        <div class="commit-item">
+          <div class="commit-dot" style="background:var(--accent)"></div>
+          <div class="commit-msg">Initial project bootstrap</div>
+          <div class="commit-meta"><span class="commit-sha">f7bb843</span><span class="commit-date">2026-02-25</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 4: Commands -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-number">4</div>
+      <h2 class="section-title">主要コマンドと使用例</h2>
+    </div>
+    <div class="section-body">
+      <p>GitHub CLI は高レベルなサブコマンドと、REST/GraphQL API を直接呼び出す <code>gh api</code> の2層構造を提供します。以下に代表的なコマンド例を示します。</p>
+    </div>
+
+    <div class="data-table-wrap">
+      <div class="data-table-title">コマンドカテゴリ一覧</div>
+      <table>
+        <thead><tr><th>カテゴリ</th><th>コマンド例</th><th>説明</th><th>テスト結果</th></tr></thead>
+        <tbody>
+          <tr><td>認証</td><td><code>gh auth status</code></td><td>認証状態を確認</td><td><span class="badge badge-green">成功</span></td></tr>
+          <tr><td>リポジトリ</td><td><code>gh repo list</code></td><td>リポジトリ一覧を表示</td><td><span class="badge badge-green">成功</span></td></tr>
+          <tr><td>Issue</td><td><code>gh issue list</code></td><td>Issue 一覧を表示</td><td><span class="badge badge-green">成功</span></td></tr>
+          <tr><td>PR</td><td><code>gh pr list</code></td><td>プルリクエスト一覧を表示</td><td><span class="badge badge-green">成功</span></td></tr>
+          <tr><td>検索</td><td><code>gh search repos</code></td><td>公開リポジトリを検索</td><td><span class="badge badge-green">成功</span></td></tr>
+          <tr><td>REST API</td><td><code>gh api repos/.../commits</code></td><td>コミット履歴を取得</td><td><span class="badge badge-green">成功</span></td></tr>
+          <tr><td>GraphQL</td><td><code>gh api graphql -f query='...'</code></td><td>GraphQL クエリを実行</td><td><span class="badge badge-green">成功</span></td></tr>
+          <tr><td>通知</td><td><code>gh api notifications</code></td><td>通知一覧を取得</td><td><span class="badge badge-red">403 制限</span></td></tr>
+          <tr><td>Actions</td><td><code>gh workflow list</code></td><td>ワークフロー一覧を表示</td><td><span class="badge badge-red">403 制限</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">shell — リポジトリ情報取得</span>
+        <button class="code-copy" onclick="copyCode(this)">コピー</button>
+      </div>
+      <pre><span class="cm"># ユーザーのリポジトリ一覧を取得</span>
+<span class="fn">gh</span> repo list <span class="op">--limit</span> 10
+
+<span class="cm"># リポジトリの使用言語を取得</span>
+<span class="fn">gh</span> api repos/<span class="str">OWNER/REPO</span>/languages
+
+<span class="cm"># コミット履歴を JSON で取得（jq でフィルタリング）</span>
+<span class="fn">gh</span> api repos/<span class="str">OWNER/REPO</span>/commits \
+  <span class="op">--jq</span> <span class="str">'[.[] | {sha: .sha[0:7], message: .commit.message, date: .commit.author.date}]'</span></pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">graphql — 複数データを一括取得</span>
+        <button class="code-copy" onclick="copyCode(this)">コピー</button>
+      </div>
+      <pre><span class="fn">gh</span> api graphql <span class="op">-f</span> query=<span class="str">'
+{
+  viewer {
+    login
+    repositories(first: 5, orderBy: {field: UPDATED_AT, direction: DESC}) {
+      nodes {
+        name
+        description
+        primaryLanguage { name }
+        defaultBranchRef {
+          target {
+            ... on Commit {
+              history(first: 3) {
+                nodes { messageHeadline committedDate }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}'</span></pre>
+    </div>
+  </section>
+
+  <!-- Section 5: Search -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-number">5</div>
+      <h2 class="section-title">公開リポジトリ検索テスト</h2>
+    </div>
+    <div class="section-body">
+      <p><code>gh search repos "react native" --language TypeScript --limit 5</code> を実行した結果、GitHub 全体から関連リポジトリが取得されました。</p>
+    </div>
+
+    <div class="data-table-wrap">
+      <div class="data-table-title">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M10.68 11.74a6 6 0 01-7.922-8.982 6 6 0 018.982 7.922l3.04 3.04a.749.749 0 11-1.06 1.06l-3.04-3.04zm-5.68.26a4.5 4.5 0 100-9 4.5 4.5 0 000 9z"/></svg>
+        検索結果: "react native" (TypeScript)
+      </div>
+      <div class="search-results">
+        <div class="search-item">
+          <span class="search-rank">#1</span>
+          <span class="search-name">react-native-maps</span>
+          <span class="search-desc">React Native Mapview component for iOS + Android</span>
+          <span class="search-stars">★ 15,906</span>
+        </div>
+        <div class="search-item">
+          <span class="search-rank">#2</span>
+          <span class="search-name">react-native-calendars</span>
+          <span class="search-desc">React Native Calendar Components 🗓️ 📆</span>
+          <span class="search-stars">★ 10,256</span>
+        </div>
+        <div class="search-item">
+          <span class="search-rank">#3</span>
+          <span class="search-name">react-native-webview</span>
+          <span class="search-desc">React Native Cross-Platform WebView</span>
+          <span class="search-stars">★ 7,104</span>
+        </div>
+        <div class="search-item">
+          <span class="search-rank">#4</span>
+          <span class="search-name">Rocket.Chat.ReactNative</span>
+          <span class="search-desc">The Secure CommsOS™ for mission-critical operations</span>
+          <span class="search-stars">★ 2,355</span>
+        </div>
+        <div class="search-item">
+          <span class="search-rank">#5</span>
+          <span class="search-name">react-native-website</span>
+          <span class="search-desc">The React Native website and docs</span>
+          <span class="search-stars">★ 2,104</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 6: Use Cases -->
+  <section class="section">
+    <div class="section-header">
+      <div class="section-number">6</div>
+      <h2 class="section-title">活用シーンと応用例</h2>
+    </div>
+    <div class="section-body">
+      <p>GitHub コネクタは、単純な情報取得から複雑な自動化まで、幅広いユースケースに対応できます。</p>
+    </div>
+    <div class="use-cases">
+      <div class="use-case-card">
+        <div class="use-case-icon">📊</div>
+        <div class="use-case-title">プロジェクト分析</div>
+        <div class="use-case-desc">コミット履歴・使用言語・コントリビューターを分析し、プロジェクトの活動状況や技術スタックを把握する。</div>
+      </div>
+      <div class="use-case-card">
+        <div class="use-case-icon">⚙️</div>
+        <div class="use-case-title">作業自動化</div>
+        <div class="use-case-desc"><code>gh issue create</code> や <code>gh pr create</code> をスクリプトに組み込み、定型作業を自動化する。</div>
+      </div>
+      <div class="use-case-card">
+        <div class="use-case-icon">🔍</div>
+        <div class="use-case-title">技術調査</div>
+        <div class="use-case-desc"><code>gh search</code> を活用し、特定の技術やライブラリに関連する人気リポジトリを効率的に調査する。</div>
+      </div>
+      <div class="use-case-card">
+        <div class="use-case-icon">🧩</div>
+        <div class="use-case-title">カスタムレポート</div>
+        <div class="use-case-desc">GraphQL API を利用して、複数の情報を組み合わせたカスタムダッシュボードやレポートを作成する。</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <p>Generated by <strong>Manus AI</strong> &nbsp;·&nbsp; GitHub CLI v2.81.0 &nbsp;·&nbsp; <a href="https://cli.github.com/manual" target="_blank">公式ドキュメント</a></p>
+</footer>
+
+<script>
+  function copyCode(btn) {
+    const pre = btn.closest('.code-block').querySelector('pre');
+    const text = pre.innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'コピー済み!';
+      setTimeout(() => { btn.textContent = 'コピー'; }, 2000);
+    });
+  }
+</script>
+</body>
+</html>
